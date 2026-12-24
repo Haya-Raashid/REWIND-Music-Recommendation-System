@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rewind — Music discovery</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand" href="#discover">RE<span>WIND</span></a><span class="status" id="connection">Checking API…</span><label class="profile">Profile <select id="users"><option value="">Select a user</option></select></label></header>
+<main>
+<aside><nav aria-label="Sections"><button data-page="discover" class="active">Discover</button><button data-page="library">My library</button><button data-page="analytics">Database views</button><button data-page="profile">Profiles</button></nav><p class="aside-note">Music catalog &amp; recommendations<br>MongoDB · Flask</p></aside>
+<div class="content">
+<div id="message" role="status" aria-live="polite"></div>
+<section id="discover" class="page">
+<div class="hero"><div class="eyebrow">MUSIC DISCOVERY</div><h1>Find your next favorite.</h1><p>Explore the catalog and discover similar tracks based on their audio features.</p><form id="search"><label class="sr-only" for="query">Song title</label><input id="query" type="search" maxlength="100" placeholder="Search song titles"><button>Search</button><button type="button" id="browse" class="secondary">Browse</button></form></div>
+<h2 id="catalogHeading">Explore tracks</h2><div id="catalog" class="tracks"></div>
+<h2 id="recHeading">Recommendations</h2><div id="recommendations" class="tracks"><p class="muted">Choose Recommend on any track.</p></div>
+</section>
+<section id="library" class="page" hidden><h1>My library</h1><p class="muted">Choose a profile above to manage its saved tracks.</p><form id="newPlaylist"><input id="playlistName" required maxlength="100" placeholder="Playlist name" aria-label="Playlist name"><button>Create playlist</button></form><h2>Playlists</h2><div id="playlists"></div><h2>Favorites</h2><div id="favorites" class="tracks"></div><h2>Listening history</h2><div id="history" class="tracks"></div></section>
+<section id="analytics" class="page" hidden><h1>Database views</h1><button id="refreshViews">Load views</button><h2>Popular songs</h2><div id="popular"></div><h2>Genre statistics</h2><div id="genres"></div><h2>Playlist songs view</h2><div id="joined"></div></section>
+<section id="profile" class="page" hidden><h1>Profiles</h1><p class="muted">This academic demo uses profile selection, not secure login.</p><form id="createUser"><input id="name" required maxlength="100" placeholder="Display name" aria-label="Display name"><input id="email" required type="email" maxlength="254" placeholder="Email" aria-label="Email"><button>Create profile</button></form><h2>Update selected profile</h2><form id="renameUser"><input id="rename" required maxlength="100" placeholder="New display name" aria-label="New display name"><button>Save name</button></form></section>
+</div>
+</main><footer>REWIND • Recovered project / replacement interface • No audio playback</footer>
+<script src="script.js"></script>
+</body></html>

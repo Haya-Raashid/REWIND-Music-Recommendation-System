@@ -1,0 +1,295 @@
+REWIND | MongoDB Practical Commands
+===================================
+
+NOTE: SAVEABLE MASTER SHEET - Indexing, Query Optimization, Aggregation. Examples use the real musicDB.songs collection for READ-ONLY queries; index changes use crud_demo. Paste commands into MONGOSH one at a time.
+
+
+1 | Quick MONGOSH Setup
+-----------------------
+Select project database
+use musicDB
+
+Show collections / check indexes
+show collections
+db.songs.getIndexes()
+
+NOTE: SAFETY: createIndex(), dropIndex(), dropIndexes(), and all write operations alter the database. Use crud_demo for index-management practice. Do not drop existing songs indexes.
+
+
+2 | INDEXING - Create and manage
+--------------------------------
+
+Create indexes
+Single-field ascending (1) / descending (-1)
+db.crud_demo.createIndex({artists:1})
+db.crud_demo.createIndex({popularity:-1})
+
+Compound index: genre first, popularity second
+db.crud_demo.createIndex({track_genre:1,popularity:-1})
+
+Create a unique index (reject duplicate non-missing values)
+db.crud_demo.createIndex({track_id:1},{unique:true})
+
+Index an embedded field (dot notation)
+db.crud_demo.createIndex({"profile.city":1})
+
+Multikey index on an array field (MongoDB detects arrays)
+db.crud_demo.createIndex({tags:1})
+
+Text index (for $text searches)
+db.crud_demo.createIndex({track_name:"text"})
+
+Hashed index
+db.crud_demo.createIndex({track_id:"hashed"})
+
+Sparse index (only documents containing indexed field)
+db.crud_demo.createIndex({email:1},{sparse:true})
+
+Partial index (only documents meeting filter)
+db.crud_demo.createIndex(
+  {popularity:1},
+  {partialFilterExpression:{popularity:{$gte:80}}}
+)
+
+TTL index - removes expired records; requires a Date field
+db.crud_demo.createIndex({expiresAt:1},{expireAfterSeconds:0})
+
+Geospatial indexes (only when fields contain valid geometry)
+db.crud_demo.createIndex({coordinates:"2d"})
+db.crud_demo.createIndex({location:"2dsphere"})
+
+
+List, find, hide and drop indexes
+List all indexes
+db.songs.getIndexes()
+
+Show only index names
+db.songs.getIndexes().map(i=>i.name)
+
+Find one index in the list by its name
+db.songs.getIndexes().find(i=>i.name==="track_name_1")
+
+Drop ONE index by key or index name - TEST COLLECTION
+db.crud_demo.dropIndex({artists:1})
+db.crud_demo.dropIndex("artists_1")
+
+Drop multiple named indexes - TEST COLLECTION
+db.crud_demo.dropIndexes(["artists_1","popularity_-1"])
+
+Drop all removable indexes, NOT the _id index - TEST ONLY
+db.crud_demo.dropIndexes()
+
+Temporarily hide and unhide a TEST index
+db.crud_demo.hideIndex("artists_1")
+db.crud_demo.unhideIndex("artists_1")
+
+NOTE: IMPORTANT: _id is automatically indexed. Compound index {track_genre:1,popularity:-1} is useful for queries filtering by genre and sorting by popularity. Field order matters. An index that already exists is not recreated by createIndex().
+
+
+3 | QUERY OPTIMIZATION - Test performance
+-----------------------------------------
+
+explain() and hint()
+See query plan (chosen plan only)
+db.songs.find({track_name:"Photograph"}).explain("queryPlanner")
+
+See actual query execution statistics (MOST IMPORTANT)
+db.songs.find({track_name:"Photograph"}).explain("executionStats")
+
+See execution data for candidate plans (advanced)
+db.songs.find({track_name:"Photograph"}).explain("allPlansExecution")
+
+Force an EXISTING track_name index
+db.songs.find({track_name:"Photograph"}).hint({track_name:1})
+
+Force index and inspect statistics
+db.songs.find({track_name:"Photograph"})
+  .hint({track_name:1}).explain("executionStats")
+
+Force natural scan (bypass indexes) to compare
+db.songs.find({track_name:"Photograph"})
+  .hint({$natural:1}).explain("executionStats")
+
+Force an index by name
+db.songs.find({track_name:"Photograph"}).hint("track_name_1")
+
+Genre query with sort and limit (matches compound index)
+db.songs.find({track_genre:"pop"})
+  .sort({popularity:-1}).limit(5)
+
+Compare plan for a filtered + sorted query
+db.songs.find({track_genre:"pop"})
+  .sort({popularity:-1}).explain("executionStats")
+
+
+What to inspect in explain() output
+NOTE: IXSCAN = index scan; COLLSCAN = full collection scan; FETCH = retrieve document after index lookup. totalKeysExamined = examined index entries; totalDocsExamined = examined documents; nReturned = matched documents returned; executionTimeMillis = measured execution time. Fewer documents examined often means less work, but check actual timing and query shape.
+
+NOTE: Do NOT use hint({track_genre:1}) unless the exact index exists. Run db.songs.getIndexes() first. Using hint() can make a query worse: it overrides MongoDB's index selection.
+
+
+4 | QUERY BUILDING - Used with optimization
+-------------------------------------------
+Exact-match filter; filter by genre and popularity
+db.songs.find({track_genre:"pop",popularity:{$gte:70}})
+
+Projection: return names and artists, hide _id
+db.songs.find({track_genre:"pop"},{track_name:1,artists:1,_id:0})
+
+Descending sort, limit, skip
+db.songs.find().sort({popularity:-1}).limit(10)
+db.songs.find().sort({track_name:1}).skip(10).limit(10)
+
+Count matching docs / unique genres
+db.songs.countDocuments({track_genre:"pop"})
+db.songs.distinct("track_genre")
+
+Range conditions and OR
+db.songs.find({popularity:{$gte:50,$lte:80}})
+db.songs.find({$or:[{track_genre:"pop"},{track_genre:"rock"}]})
+
+
+5 | AGGREGATION - Stage operators (CORE)
+----------------------------------------
+
+Standard syntax
+Aggregation runs an ORDERED pipeline of stages
+db.songs.aggregate([
+  {$match:{track_genre:"pop"}},
+  {$sort:{popularity:-1}},
+  {$limit:5}
+])
+
+
+Single-stage examples
+$match = filter documents
+db.songs.aggregate([{$match:{track_genre:"pop"}}])
+
+$sort = reorder output; $limit = top N
+db.songs.aggregate([{$sort:{popularity:-1}},{$limit:5}])
+
+$skip = skip documents
+db.songs.aggregate([{$sort:{track_name:1}},{$skip:10},{$limit:5}])
+
+$project = select/rename fields
+db.songs.aggregate([{$project:{_id:0,track_name:1,artists:1}}])
+
+$addFields / $set = add derived fields (read-only in pipeline)
+db.songs.aggregate([{$addFields:{popular:{$gte:["$popularity",80]}}},{$limit:5}])
+
+$count = count documents entering this stage
+db.songs.aggregate([{$match:{track_genre:"pop"}},{$count:"totalPop"}])
+
+
+$group and accumulator operators
+Count by genre: $group + $sum:1
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",totalSongs:{$sum:1}}},
+  {$sort:{totalSongs:-1}}
+])
+
+Average song popularity for each genre: $avg
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",avgPopularity:{$avg:"$popularity"}}},
+  {$sort:{avgPopularity:-1}},{$limit:10}
+])
+
+Min/max popularity by genre
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",
+           lowest:{$min:"$popularity"},highest:{$max:"$popularity"}}}
+])
+
+Total (sum) a numeric field by genre
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",totalDuration:{$sum:"$duration_ms"}}}
+])
+
+First/last values per group (sort BEFORE grouping)
+db.songs.aggregate([
+  {$sort:{popularity:-1}},
+  {$group:{_id:"$track_genre",topSong:{$first:"$track_name"},
+           bottomSong:{$last:"$track_name"}}}
+])
+
+Collect group members: $push (allows repeats)
+db.songs.aggregate([
+  {$match:{track_genre:"pop"}},
+  {$group:{_id:"$track_genre",names:{$push:"$track_name"}}},
+  {$project:{names:{$slice:["$names",5]}}}
+])
+
+Distinct values per group: $addToSet
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",artistNames:{$addToSet:"$artists"}}}
+])
+
+
+Group key syntax
+NOTE: _id:"$track_genre" means GROUP BY the value of track_genre. In a $group stage, _id is the group key, not the song's original document _id. $ before a field name reads its value; literal field names in filters do not need $.
+
+
+6 | AGGREGATION - More examiner scenarios
+-----------------------------------------
+Top 5 popular POP songs: $match, $sort, $limit
+db.songs.aggregate([
+  {$match:{track_genre:"pop"}},
+  {$sort:{popularity:-1}},
+  {$limit:5}
+])
+
+Group by TWO fields (genre + artist)
+db.songs.aggregate([
+  {$group:{_id:{genre:"$track_genre",artist:"$artists"},
+           count:{$sum:1}}},
+  {$sort:{count:-1}},{$limit:10}
+])
+
+Filter grouped results: $match after $group (HAVING-like)
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",total:{$sum:1}}},
+  {$match:{total:{$gt:1000}}},
+  {$sort:{total:-1}}
+])
+
+Sort genres by average popularity, keep top 3
+db.songs.aggregate([
+  {$group:{_id:"$track_genre",avg:{$avg:"$popularity"}}},
+  {$sort:{avg:-1}},{$limit:3}
+])
+
+$unwind: one document per array element (test tags array)
+db.crud_demo.aggregate([{$unwind:"$tags"}])
+
+$lookup: left join using user_id (if data fields match)
+db.playlists.aggregate([
+  {$lookup:{from:"users",localField:"user_id",
+            foreignField:"user_id",as:"owner"}},
+  {$limit:5}
+])
+
+$sortByCount: count documents per genre and sort by count
+db.songs.aggregate([{$sortByCount:"$track_genre"}])
+
+$sample: select five random songs
+db.songs.aggregate([{$sample:{size:5}}])
+
+$facet: multiple summaries in one pipeline
+db.songs.aggregate([
+  {$facet:{top:[{$sort:{popularity:-1}},{$limit:3}],
+           genreCount:[{$group:{_id:"$track_genre",n:{$sum:1}}}]}}
+])
+
+NOTE: Other common pipeline stages (recognition): $unwind, $lookup, $replaceRoot, $sortByCount, $sample, $facet, $bucket, $bucketAuto, $out and $merge. CAREFUL: $out and $merge write results to collections; do not run them on your project without a specific task.
+
+
+7 | Exam memory rules
+---------------------
+NOTE: INDEXING: createIndex builds; getIndexes lists; dropIndex deletes one; dropIndexes deletes multiple/all. 1=ascending, -1=descending. Compound indexes use two or more fields; multikey indexes apply to arrays.
+
+NOTE: OPTIMIZATION: explain("executionStats") measures work; hint(index) forces a specific index; hint({$natural:1}) gives an index-free comparison; IXSCAN vs COLLSCAN indicates index scan vs collection scan.
+
+NOTE: AGGREGATION: $match -> $group -> $sort -> $limit is the standard pattern. Use $sum:1 to COUNT; $avg:"$popularity" to AVERAGE; _id:"$track_genre" to GROUP BY genre. Stage order affects both correctness and performance.
+
+NOTE: PRACTICAL SAFETY: Do not run createIndex/dropIndex, $out or $merge, or delete commands on your production songs dataset for practice. Read-only commands can still be costly on 114,000 records, so always use a targeted filter and/or limit during demonstration.
+

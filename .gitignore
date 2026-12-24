@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+database/data/*.csv
+!database/data/demo_tracks.csv
+database/dump/

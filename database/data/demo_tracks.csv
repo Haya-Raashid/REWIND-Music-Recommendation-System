@@ -1,0 +1,13 @@
+track_id,track_name,artists,album_name,track_genre,popularity,duration_ms,explicit,danceability,energy,speechiness,acousticness,instrumentalness,liveness,valence,tempo
+DEMO-001,Synthetic metadata track 1,Demo artist,Demo metadata only,pop,65,180000,false,0.4,0.3,0.05,0.65,0.03,0.12,0.4,95
+DEMO-002,Synthetic metadata track 2,Demo artist,Demo metadata only,pop,69,185000,false,0.47,0.38,0.06,0.57,0.07,0.15,0.48,102
+DEMO-003,Synthetic metadata track 3,Demo artist,Demo metadata only,pop,73,190000,false,0.54,0.46,0.07,0.49,0.11,0.18,0.56,109
+DEMO-004,Synthetic metadata track 4,Demo artist,Demo metadata only,pop,77,195000,false,0.61,0.54,0.08,0.41,0.15,0.21,0.64,116
+DEMO-005,Synthetic metadata track 5,Demo artist,Demo metadata only,pop,81,200000,false,0.68,0.62,0.09,0.33,0.19,0.24,0.72,123
+DEMO-006,Synthetic metadata track 6,Demo artist,Demo metadata only,pop,85,205000,false,0.75,0.7,0.1,0.25,0.23,0.27,0.8,130
+DEMO-007,Synthetic metadata track 7,Demo artist,Demo metadata only,rock,65,180000,false,0.4,0.3,0.05,0.65,0.03,0.12,0.4,95
+DEMO-008,Synthetic metadata track 8,Demo artist,Demo metadata only,rock,69,185000,false,0.47,0.38,0.06,0.57,0.07,0.15,0.48,102
+DEMO-009,Synthetic metadata track 9,Demo artist,Demo metadata only,rock,73,190000,false,0.54,0.46,0.07,0.49,0.11,0.18,0.56,109
+DEMO-010,Synthetic metadata track 10,Demo artist,Demo metadata only,rock,77,195000,false,0.61,0.54,0.08,0.41,0.15,0.21,0.64,116
+DEMO-011,Synthetic metadata track 11,Demo artist,Demo metadata only,rock,81,200000,false,0.68,0.62,0.09,0.33,0.19,0.24,0.72,123
+DEMO-012,Synthetic metadata track 12,Demo artist,Demo metadata only,rock,85,205000,false,0.75,0.7,0.1,0.25,0.23,0.27,0.8,130
